@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="\u62BD\u4E2A\u5956\u5427" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#4ECDC4" />
+  <title>抽个奖吧</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+  <style>
+    @font-face {
+      font-family: 'PixelCN';
+      src: url('https://cdn.jsdelivr.net/npm/fusion-pixel-font@latest/dist/fusion-pixel-12px-proportional-zh_hans/fusion-pixel-12px-proportional-zh_hans.woff2') format('woff2');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root { height: 100%; width: 100%; }
+    body {
+      font-family: 'PixelCN', 'Press Start 2P', 'Courier New', monospace;
+      color: #2D3047; overflow: hidden; touch-action: manipulation;
+      background-color: #FFF8F0;
+      background-image:
+        linear-gradient(rgba(45,48,71,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(45,48,71,0.03) 1px, transparent 1px);
+      background-size: 8px 8px;
+    }
+    input { font-family: 'PixelCN', 'Press Start 2P', 'Courier New', monospace; }
+    input:focus { outline: none; border-color: #FF6B6B !important; }
+    input::placeholder { color: #9CA3AF; }
+    button, select, textarea { font-family: 'PixelCN', 'Press Start 2P', 'Courier New', monospace; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 0; }
+
+    @keyframes pxBounce {
+      0% { transform: scale(0.7); opacity: 0; }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes pxFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pxGlow {
+      0%, 100% { box-shadow: 0 0 16px rgba(78,205,196,0.3), inset 0 0 20px rgba(78,205,196,0.08); }
+      50% { box-shadow: 0 0 32px rgba(78,205,196,0.5), inset 0 0 30px rgba(78,205,196,0.15); }
+    }
+    @keyframes pxPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @keyframes starFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(8deg); }
+    }
+    @keyframes btnPulse {
+      0%, 100% { box-shadow: 0 3px 10px rgba(255,107,107,0.3); }
+      50% { box-shadow: 0 3px 18px rgba(255,107,107,0.5), 0 0 30px rgba(255,107,107,0.15); }
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-8px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(60px) rotate(360deg); opacity: 0; }
+    }
+    @keyframes sparkle {
+      0%, 100% { opacity: 0; transform: scale(0) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1) rotate(180deg); }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .px-btn:hover:not(:disabled) { filter: brightness(1.06); }
+    .px-btn:active:not(:disabled) { transform: translateY(1px); }
+    .px-card:hover { border-color: #FF6B6B !important; }
+    .px-wbtn:hover { background: #FF6B6B !important; color: #fff !important; }
+    .px-remove:hover { color: #FF6B6B !important; }
+    .px-tab:hover { background: rgba(255,255,255,0.2) !important; }
+    .px-preset:hover { border-color: #FF6B6B !important; }
+    .px-addbox:focus-within { border-color: #FF6B6B !important; background: #FFF5F5 !important; }
+
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 8px; outline: none;
+      cursor: pointer; border: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 20px; height: 20px;
+      background: #FF6B6B; cursor: pointer; border: 2px solid #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px; height: 20px;
+      background: #FF6B6B; cursor: pointer; border: 2px solid #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 8px; background: #E5E7EB; border: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    var R = window.React, RD = window.ReactDOM;
+    var useState = R.useState, useEffect = R.useEffect, useRef = R.useRef, useCallback = R.useCallback;
+    var h = R.createElement;
+
+    var C = {
+      bg: "#FFF8F0", card: "#FFFFFF", primary: "#FF6B6B", primaryDark: "#E55555",
+      blue: "#4ECDC4", blueDark: "#3BAFA7", purple: "#A78BFA", yellow: "#FFE66D",
+      yellowDark: "#F5D540", green: "#95E77E", dark: "#2D3047", mid: "#6B7280", light: "#9CA3AF",
+      border: "#E5E7EB", slotBg: "#4ECDC4",
+      headerBg: "#FFB5A7", tabBarBg: "#4ECDC4",
+    };
+    var BC = [C.primary, C.blue, C.purple, C.green, C.yellowDark, "#F97316", "#EC4899", "#14B8A6"];
+    var BW = 0;
+    var pxB = "1px solid " + C.border;
+    function pxS(c) { return "0 2px 8px rgba(0,0,0,0.06)"; }
+    function cardS() { return { background: C.card, border: pxB, boxShadow: pxS(), padding: "12px 14px", marginBottom: 10 }; }
+    function textBtn(c) { return { background: "none", border: "none", color: c || C.mid, cursor: "pointer", fontSize: 8, padding: 0 }; }
+    function smBtn(c) { return { padding: "6px 12px", fontSize: 7, color: "#fff", background: c || C.primary, border: "none", cursor: "pointer", whiteSpace: "nowrap" }; }
+    var inpB = { padding: "6px 8px", fontSize: 8, border: "1px solid " + C.border, background: "#fff", color: C.dark };
+    var wbtnS = { height: 28, background: "#F3F4F6", color: C.dark, border: "1px solid " + C.border, cursor: "pointer", fontSize: 8, padding: "0 8px", flexShrink: 0 };
+    var probInpS = { width: 54, padding: "5px 2px", fontSize: 9, border: "1px solid " + C.border, textAlign: "center", background: "#fff", color: C.dark };
+
+    var DEFAULTS = {
+      lunch: [
+        { name: "\u4E3B\u98DF", subName: "\u62C9\u9762" }, { name: "\u4E3B\u98DF", subName: "\u76D6\u996D" },
+        { name: "\u5C0F\u5403", subName: "\u997A\u5B50" }, { name: "\u70E7\u70E4", subName: "\u70E4\u8089" },
+        { name: "\u5927\u9910", subName: "\u706B\u9505" }, { name: "\u5FEB\u9910", subName: "\u6C49\u5821" },
+      ],
+      activity: [
+        { name: "\u5A31\u4E50", subName: "\u770B\u7535\u5F71" }, { name: "\u5A31\u4E50", subName: "\u6253\u6E38\u620F" },
+        { name: "\u5B66\u4E60", subName: "\u8BFB\u4E66" }, { name: "\u8FD0\u52A8", subName: "\u6563\u6B65" },
+      ],
+    };
+
+    function uid() { return Math.random().toString(36).slice(2, 9); }
+    function weightedPick(items) {
+      var t = items.reduce(function(s, i) { return s + Math.max(0, i.weight); }, 0);
+      if (t === 0) return items[Math.floor(Math.random() * items.length)];
+      var r = Math.random() * t;
+      for (var i = 0; i < items.length; i++) { r -= Math.max(0, items[i].weight); if (r <= 0) return items[i]; }
+      return items[items.length - 1];
+    }
+    function distProb(items, cid, nv) {
+      nv = Math.round(nv * 10) / 10; nv = Math.max(0, Math.min(100, nv));
+      if (items.length <= 1) return items.map(function() { return 100.0; });
+      var oth = items.filter(function(i) { return i.id !== cid; });
+      var os = oth.reduce(function(s, i) { return s + i.prob; }, 0);
+      var rem = Math.round((100 - nv) * 10) / 10, np = {}; np[cid] = nv;
+      if (os > 0.01) oth.forEach(function(i) { np[i.id] = Math.round(i.prob / os * rem * 10) / 10; });
+      else { var e = Math.round(rem / oth.length * 10) / 10; oth.forEach(function(i) { np[i.id] = e; }); }
+      var sum = 0; Object.keys(np).forEach(function(id) { sum += np[id]; });
+      sum = Math.round(sum * 10) / 10;
+      var diff = Math.round((100 - sum) * 10) / 10;
+      if (Math.abs(diff) > 0.001) {
+        var aid = null, mx = -1;
+        Object.keys(np).forEach(function(id) { if (id !== cid && np[id] > mx) { mx = np[id]; aid = id; } });
+        if (aid) { np[aid] = Math.round((np[aid] + diff) * 10) / 10; if (np[aid] < 0) np[aid] = 0; }
+        else np[cid] = Math.round((np[cid] + diff) * 10) / 10;
+      }
+      return items.map(function(i) { return np[i.id]; });
+    }
+
+    // ═══════════════════════════════════════════
+    function App() {
+      var _items = useState(function() {
+        var list = DEFAULTS.lunch, each = Math.round(100 / list.length * 10) / 10;
+        var m = list.map(function(i) { return { id: uid(), name: i.name, subName: i.subName, weight: each, prob: each }; });
+        var s = m.reduce(function(a, b) { return a + b.prob; }, 0), d = Math.round((100 - s) * 10) / 10;
+        if (Math.abs(d) > 0.001) m[m.length - 1] = Object.assign({}, m[m.length - 1], { prob: Math.round((m[m.length - 1].prob + d) * 10) / 10, weight: Math.round((m[m.length - 1].weight + d) * 10) / 10 });
+        return m;
+      });
+      var items = _items[0], setItems = _items[1];
+      var _draw = useState(false), drawing = _draw[0], setDrawing = _draw[1];
+      var _si = useState(0), slotIdx = _si[0], setSlotIdx = _si[1];
+      var _res = useState(null), result = _res[0], setResult = _res[1];
+      var _hist = useState([]), history = _hist[0], setHistory = _hist[1];
+      var _view = useState("draw"), view = _view[0], setView = _view[1];
+      var _f1 = useState(""), f1 = _f1[0], setF1 = _f1[1];
+      var _f2 = useState(""), f2 = _f2[0], setF2 = _f2[1];
+      var tRef = useRef(null), resRef = useRef(null);
+
+      var doDraw = useCallback(function() {
+        if (drawing || items.length < 2) return;
+        setResult(null); setDrawing(true);
+        var w = weightedPick(items);
+        var pool = items.length >= 6 ? items : items.concat(items, items).slice(0, 12);
+        var wi = pool.findIndex(function(x) { return x.id === w.id; });
+        var total = 32 + (wi % pool.length), step = 0;
+        (function tick() {
+          step++;
+          var p = Math.min(step / total, 1), delay = 45 + Math.pow(p, 3.5) * 500;
+          setSlotIdx(step);
+          if (step < total) tRef.current = setTimeout(tick, delay);
+          else { setDrawing(false); setResult(w); setHistory(function(h) { return [w].concat(h).slice(0, 30); }); }
+        })();
+      }, [drawing, items]);
+
+      useEffect(function() { return function() { clearTimeout(tRef.current); }; }, []);
+      useEffect(function() {
+        if (!result) return;
+        var cl = function(e) { if (e.target === resRef.current) setResult(null); };
+        var ky = function(e) { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") setResult(null); };
+        document.addEventListener("click", cl); document.addEventListener("keydown", ky);
+        return function() { document.removeEventListener("click", cl); document.removeEventListener("keydown", ky); };
+      }, [result]);
+
+      function addItem() {
+        var n1 = f1.trim(), n2 = f2.trim();
+        if (!n1) return;
+        var nid = uid(), upd = items.concat([{ id: nid, name: n1, subName: n2, weight: 1, prob: 0 }]);
+        var dp = Math.round(100 / upd.length * 10) / 10;
+        var probs = distProb(upd, nid, dp);
+        setItems(upd.map(function(item, i) { return Object.assign({}, item, { prob: probs[i], weight: probs[i] }); }));
+        setF1(""); setF2("");
+      }
+      function removeItem(id) {
+        var rem = items.filter(function(i) { return i.id !== id; });
+        if (rem.length === 0) { setItems([]); return; }
+        var os = rem.reduce(function(s, i) { return s + i.prob; }, 0);
+        var nr;
+        if (os > 0.01) nr = rem.map(function(i) { return Object.assign({}, i, { prob: Math.round(i.prob / os * 100 * 10) / 10 }); });
+        else { var e = Math.round(100 / rem.length * 10) / 10; nr = rem.map(function(i) { return Object.assign({}, i, { prob: e }); }); }
+        var s = nr.reduce(function(a, b) { return a + b.prob; }, 0), d = Math.round((100 - s) * 10) / 10;
+        if (Math.abs(d) > 0.001 && nr.length > 0) {
+          var mi = 0; nr.forEach(function(x, i) { if (x.prob > nr[mi].prob) mi = i; });
+          nr[mi] = Object.assign({}, nr[mi], { prob: Math.round((nr[mi].prob + d) * 10) / 10 });
+        }
+        setItems(nr);
+      }
+      function renameItem(id, field, val) {
+        setItems(function(p) { return p.map(function(i) { return i.id === id ? Object.assign({}, i, { [field]: val }) : i; }); });
+      }
+      function changeProb(cid, nv) {
+        var probs = distProb(items, cid, nv);
+        setItems(function(p) { return p.map(function(item, i) { return Object.assign({}, item, { prob: probs[i], weight: probs[i] }); }); });
+      }
+      function evenSplit() {
+        var e = Math.round(100 / items.length * 10) / 10;
+        var u = items.map(function(i) { return Object.assign({}, i, { prob: e, weight: e }); });
+        var s = u.reduce(function(a, b) { return a + b.prob; }, 0), d = Math.round((100 - s) * 10) / 10;
+        if (Math.abs(d) > 0.001) u[u.length - 1] = Object.assign({}, u[u.length - 1], { prob: Math.round((u[u.length - 1].prob + d) * 10) / 10, weight: Math.round((u[u.length - 1].weight + d) * 10) / 10 });
+        setItems(u);
+      }
+      function loadPreset(list) {
+        var n = list.length, e = Math.round(100 / n * 10) / 10;
+        var m = list.map(function(i) { return { id: uid(), name: i.name, subName: i.subName, weight: e, prob: e }; });
+        var s = m.reduce(function(a, b) { return a + b.prob; }, 0), d = Math.round((100 - s) * 10) / 10;
+        if (Math.abs(d) > 0.001) m[m.length - 1] = Object.assign({}, m[m.length - 1], { prob: Math.round((m[m.length - 1].prob + d) * 10) / 10, weight: Math.round((m[m.length - 1].weight + d) * 10) / 10 });
+        setItems(m);
+      }
+
+      // Slot display
+      var pool = items.length >= 6 ? items : items.concat(items, items).slice(0, 12);
+      var mi = slotIdx % pool.length, pi = (slotIdx - 1 + pool.length) % pool.length, ni = (slotIdx + 1) % pool.length;
+      function slotLine(item, isMid) {
+        return h("div", { style: { lineHeight: 1.4 } },
+          h("div", { style: { fontSize: isMid ? 16 : 12, color: isMid ? "#FFF8F0" : "#FFF8F060", fontWeight: 700, textShadow: isMid ? "0 0 8px rgba(255,248,240,0.3)" : "none" } }, item ? item.name : ""),
+          item && item.subName ? h("div", { style: { fontSize: isMid ? 10 : 8, color: isMid ? "#FFF8F0aa" : "#FFF8F035", marginTop: 1 } }, item.subName) : null
+        );
+      }
+      function renderSlot() {
+        if (!drawing && !result) {
+          return h("div", { style: { textAlign: "center" } },
+            h("div", { style: { fontSize: 28, marginBottom: 6, animation: "starFloat 2.5s ease-in-out infinite" } }, "\uD83C\uDFB2"),
+            h("div", { style: { fontSize: 8, color: "#FFF8F050", letterSpacing: 2 } }, "\u70B9\u51FB\u4E0B\u65B9\u62BD\u5956")
+          );
+        }
+        if (result && !drawing) {
+          return h("div", { style: { textAlign: "center", padding: 8 } },
+            h("div", { style: { fontSize: 22, marginBottom: 6, animation: "pxPulse 1.5s ease-in-out infinite" } }, "\uD83C\uDF89"),
+            h("div", { style: { fontSize: 22, fontWeight: 700, color: "#FFF8F0", textShadow: "0 0 16px rgba(255,248,240,0.5)" } }, result.name),
+            result.subName ? h("div", { style: { fontSize: 12, color: "#FFF8F0aa", marginTop: 6 } }, result.subName) : null
+          );
+        }
+        return h("div", { style: { position: "absolute", left: 0, right: 0, textAlign: "center", padding: "6px 16px" } },
+          slotLine(pool[pi], false), slotLine(pool[mi], true), slotLine(pool[ni], false)
+        );
+      }
+      function sliderBg(prob) { return "linear-gradient(to right, #FF6B6B " + prob + "%, #E5E7EB " + prob + "%)"; }
+
+      // ═══════════════════════════════════════════
+      //  VIEW: DRAW (lottery only)
+      // ═══════════════════════════════════════════
+      function buildDrawView() {
+        var ch = [];
+        var slotStyle = {
+          background: "linear-gradient(135deg, #4ECDC4 0%, #3BAFA7 100%)",
+          height: 170, display: "flex", alignItems: "center", justifyContent: "center",
+          marginBottom: 14, position: "relative", overflow: "hidden",
+          boxShadow: "0 4px 16px rgba(78,205,196,0.25), inset 0 1px 0 rgba(255,255,255,0.15)",
+        };
+        if (drawing) slotStyle.animation = "pxGlow 0.6s infinite";
+        ch.push(h("div", { key: "slot", style: slotStyle },
+          // Decorative corner pixels
+          h("div", { style: { position: "absolute", top: 8, left: 10, width: 6, height: 6, background: "#FFE66D", opacity: 0.6, animation: "sparkle 2s ease-in-out infinite" } }),
+          h("div", { style: { position: "absolute", top: 12, right: 14, width: 4, height: 4, background: "#fff", opacity: 0.5, animation: "sparkle 2.5s ease-in-out 0.5s infinite" } }),
+          h("div", { style: { position: "absolute", bottom: 10, left: 16, width: 4, height: 4, background: "#fff", opacity: 0.4, animation: "sparkle 3s ease-in-out 1s infinite" } }),
+          h("div", { style: { position: "absolute", bottom: 8, right: 10, width: 6, height: 6, background: "#FFE66D", opacity: 0.5, animation: "sparkle 2.2s ease-in-out 0.3s infinite" } }),
+          renderSlot(),
+          drawing ? h("div", { style: { position: "absolute", left: 14, right: 14, top: "50%", transform: "translateY(-50%)", height: 52, border: "2px solid rgba(255,255,255,0.2)", pointerEvents: "none", zIndex: 1 } }) : null
+        ));
+
+        var dd = drawing || items.length < 2;
+        var btnAnim = (!dd && !drawing) ? "btnPulse 2s ease-in-out infinite" : "none";
+        ch.push(h("button", { key: "btn", className: "px-btn",
+          style: { width: "100%", padding: "18px 0", fontSize: 14, fontWeight: 700, letterSpacing: 5,
+            color: "#fff", background: dd ? C.light : "linear-gradient(135deg, #FF6B6B 0%, #FF8E8E 100%)", border: "none",
+            cursor: dd ? "not-allowed" : "pointer",
+            boxShadow: dd ? "none" : "0 4px 14px rgba(255,107,107,0.35)",
+            marginBottom: 16, transition: "all 0.1s", animation: btnAnim,
+            backgroundImage: dd ? "none" : "linear-gradient(135deg, #FF6B6B 0%, #FF8E8E 100%)",
+          },
+          onClick: doDraw, disabled: dd
+        }, drawing ? "\u2728 \u62BD\u5956\u4E2D..." : items.length < 2 ? "\u81F3\u5C11 2 \u4E2A\u9009\u9879" : "\uD83C\uDFB2 \u5F00 \u59CB \u62BD \u5956"));
+
+        // Prize count hint
+        ch.push(h("div", { key: "hint", style: { textAlign: "center", fontSize: 7, color: C.mid, marginBottom: 16, letterSpacing: 1 } },
+          "\u5F53\u524D " + items.length + " \u4E2A\u5956\u54C1\uFF0C\u5207\u6362\u5230\u300C\u5956\u54C1\u300D\u7BA1\u7406"
+        ));
+
+        // History
+        if (history.length > 0) {
+          ch.push(h("div", { key: "div1", style: { display: "flex", gap: 3, marginBottom: 12, justifyContent: "center" } },
+            [3, 5, 7, 9, 7, 5, 3].map(function(s, i) {
+              var colors = [C.primary, C.blue, C.yellow, C.purple, C.yellow, C.blue, C.primary];
+              return h("div", { key: i, style: { width: s, height: s, background: colors[i], transform: "rotate(45deg)", opacity: 0.4 + i * 0.06 } });
+            })
+          ));
+          var chips = history.map(function(item, i) {
+            var label = item.subName ? item.name + "\u00B7" + item.subName : item.name;
+            var isFirst = i === 0;
+            return h("span", { key: i, style: {
+              padding: "4px 10px", fontSize: 6, display: "inline-flex", alignItems: "center", gap: 3,
+              background: isFirst ? C.yellow + "30" : "#F3F4F6",
+              border: "1px solid " + (isFirst ? C.yellow + "60" : C.border),
+              color: C.dark, opacity: Math.max(0.35, 1 - i * 0.04),
+              animation: isFirst ? "slideUp 0.3s ease-out" : "none",
+            } }, isFirst ? "\uD83C\uDFC6 " : "", label);
+          });
+          ch.push(h("div", { key: "histlbl", style: { fontSize: 8, color: C.mid, marginBottom: 8, display: "flex", alignItems: "center", justifyContent: "space-between", letterSpacing: 1 } },
+            h("span", null, "\uD83C\uDFB0 \u62BD\u5956\u8BB0\u5F55 (" + history.length + ")"),
+            h("button", { style: textBtn(C.light), onClick: function() { setHistory([]); } }, "\u6E05\u7A7A")
+          ));
+          ch.push(h("div", { key: "histchips", style: { display: "flex", flexWrap: "wrap", gap: 6 } }, chips));
+        }
+        return h("div", { style: { animation: "pxFadeIn 0.15s ease-out", display: "flex", flexDirection: "column", minHeight: "100%", justifyContent: "center" } }, ch);
+      }
+
+      // ═══════════════════════════════════════════
+      //  VIEW: PRIZES (all management)
+      // ═══════════════════════════════════════════
+      function buildPrizesView() {
+        var ch = [];
+
+        // Title + evenSplit button
+        ch.push(h("div", { key: "hdr", style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 } },
+          h("div", { style: { fontSize: 10, fontWeight: 700, letterSpacing: 1 } }, "\uD83C\uDFC6 \u5956\u54C1\u7BA1\u7406"),
+          items.length > 1 ? h("button", { className: "px-btn", style: smBtn(C.blue), onClick: evenSplit }, "\u5747\u5206\u6982\u7387") : null
+        ));
+
+        if (items.length === 0) {
+          ch.push(h("div", { key: "empty", style: { textAlign: "center", padding: "40px 16px", color: C.light, fontSize: 8, lineHeight: 2.2 } },
+            "\u8FD8\u6CA1\u6709\u5956\u54C1\uFF0C\u5728\u4E0B\u65B9\u6DFB\u52A0", h("br", null), "\u6216\u5207\u6362\u5230\u300C\u9884\u8BBE\u300D\u5FEB\u901F\u5F00\u59CB"
+          ));
+        } else {
+          // Summary bar
+          var segs = [];
+          items.forEach(function(item, idx) {
+            if (item.prob > 0.05) segs.push(h("div", { key: item.id, style: { flex: Math.max(item.prob, 0.5), background: BC[idx % BC.length], height: "100%", transition: "flex 0.2s" } }));
+          });
+          ch.push(h("div", { key: "bar", style: { display: "flex", height: 12, overflow: "hidden", marginBottom: 14, border: "1px solid " + C.border } }, segs));
+
+          // Prize cards with all settings
+          items.forEach(function(item, idx) {
+            var color = BC[idx % BC.length];
+            ch.push(h("div", { key: item.id, className: "px-card", style: cardS() },
+              // Row 1: color + name inputs + delete
+              h("div", { style: { display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 10 } },
+                h("div", { style: { width: 5, height: 36, background: color, flexShrink: 0, marginTop: 2 } }),
+                h("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 } },
+                  h("input", { value: item.name, onChange: function(e) { renameItem(item.id, "name", e.target.value); },
+                    style: Object.assign({}, inpB, { border: "none", padding: 0, fontWeight: 700, fontSize: 9, background: "transparent", width: "100%" }), placeholder: "\u5956\u9879\u540D\u79F0" }),
+                  h("input", { value: item.subName, onChange: function(e) { renameItem(item.id, "subName", e.target.value); },
+                    style: Object.assign({}, inpB, { border: "none", padding: 0, fontSize: 7, color: C.mid, background: "transparent", width: "100%" }), placeholder: "\u5177\u4F53\u5956\u54C1 (\u53EF\u7A7A)" }),
+                ),
+                h("button", { className: "px-remove", style: Object.assign({}, textBtn(C.light), { fontSize: 14, padding: "2px 4px" }), onClick: function() { removeItem(item.id); } }, "\u00D7")
+              ),
+              // Row 2: prob slider
+              h("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 8 } },
+                h("div", { style: { flex: 1 } },
+                  h("input", { type: "range", min: "0", max: "100", step: "0.1", value: item.prob.toFixed(1),
+                    onChange: function(e) { changeProb(item.id, parseFloat(e.target.value)); },
+                    style: { background: sliderBg(item.prob) } })
+                ),
+                h("div", { style: { display: "flex", alignItems: "center", gap: 2, flexShrink: 0 } },
+                  h("input", { type: "number", min: "0", max: "100", step: "0.1", value: item.prob.toFixed(1),
+                    onChange: function(e) { changeProb(item.id, parseFloat(e.target.value) || 0); }, style: probInpS }),
+                  h("span", { style: { fontSize: 8, color: C.mid } }, "%")
+                )
+              )
+            ));
+          });
+
+          // Total
+          var tp = items.reduce(function(s, i) { return s + i.prob; }, 0);
+          var td = Math.round(tp * 10) / 10, ok = Math.abs(td - 100) < 0.05;
+          ch.push(h("div", { key: "tot", style: { textAlign: "right", fontSize: 8, color: ok ? C.green : C.primary, marginTop: 6, letterSpacing: 1 } },
+            "\u603B\u8BA1 " + td.toFixed(1) + "%" + (ok ? " \u2713" : "")
+          ));
+        }
+
+        // Add form
+        ch.push(h("div", { key: "div2", style: { display: "flex", gap: 4, margin: "16px 0 10px", justifyContent: "center" } },
+          [4, 6, 8, 6, 4].map(function(s, i) { return h("div", { key: i, style: { width: s, height: s, background: C.primary, opacity: 0.3 + i * 0.05 } }); })
+        ));
+        ch.push(h("div", { key: "addlbl", style: { fontSize: 8, color: C.mid, marginBottom: 8, letterSpacing: 1 } }, "\u2795 \u6DFB\u52A0\u5956\u54C1"));
+        ch.push(h("div", { key: "add", className: "px-addbox",
+          style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", padding: "12px 14px", background: "#FFF5F5", marginBottom: 10, border: "3px dashed " + C.primary + "50" } },
+          h("input", { placeholder: "\u5956\u9879\u540D", value: f1, onChange: function(e) { setF1(e.target.value); },
+            onKeyDown: function(e) { if (e.key === "Enter") addItem(); },
+            style: Object.assign({}, inpB, { flex: "1 1 70px" }) }),
+          h("input", { placeholder: "\u5956\u54C1\u540D", value: f2, onChange: function(e) { setF2(e.target.value); },
+            onKeyDown: function(e) { if (e.key === "Enter") addItem(); },
+            style: Object.assign({}, inpB, { flex: "1 1 70px" }) }),
+          h("button", { className: "px-btn", style: smBtn(C.primary), onClick: addItem }, "+ \u6DFB\u52A0")
+        ));
+
+        return h("div", { style: { animation: "pxFadeIn 0.15s ease-out" } }, ch);
+      }
+
+      // ═══════════════════════════════════════════
+      //  VIEW: PRESETS
+      // ═══════════════════════════════════════════
+      function buildPresetsView() {
+        var ch = [];
+        ch.push(h("div", { key: "t", style: { fontSize: 10, fontWeight: 700, marginBottom: 4, letterSpacing: 1 } }, "\uD83D\uDCE6 \u5FEB\u901F\u9884\u8BBE"));
+        ch.push(h("div", { key: "h", style: { fontSize: 7, color: C.mid, marginBottom: 14, lineHeight: 1.8 } }, "\u70B9\u51FB\u52A0\u8F7D\uFF0C\u4F1A\u66FF\u6362\u5F53\u524D\u5217\u8868"));
+
+        var presets = [
+          { key: "lunch", color: C.primary, icon: "\uD83C\uDF5C", title: "\u5348\u996D\u5403\u4EC0\u4E48", desc: "\u62C9\u9762 \u00B7 \u76D6\u996D \u00B7 \u997A\u5B50 \u00B7 \u706B\u9505 \u00B7 \u70E4\u8089 \u00B7 \u6C49\u5821", data: DEFAULTS.lunch },
+          { key: "act", color: C.blue, icon: "\uD83C\uDFAE", title: "\u4ECA\u5929\u73A9\u4EC0\u4E48", desc: "\u770B\u7535\u5F71 \u00B7 \u6253\u6E38\u620F \u00B7 \u8BFB\u4E66 \u00B7 \u6563\u6B65", data: DEFAULTS.activity },
+          { key: "cls", color: C.purple, icon: "\uD83C\uDF81", title: "\u7ECF\u5178\u62BD\u5956", desc: "\u4E00\u7B49\u5956 \u00B7 \u4E8C\u7B49\u5956 \u00B7 \u4E09\u7B49\u5956 \u00B7 \u8C22\u8C22\u53C2\u4E0E",
+            data: [{ name: "\u4E00\u7B49\u5956", subName: "\u624B\u673A" }, { name: "\u4E8C\u7B49\u5956", subName: "\u8033\u673A" }, { name: "\u4E09\u7B49\u5956", subName: "\u5145\u7535\u5B9D" }, { name: "\u8C22\u8C22\u53C2\u4E0E", subName: "" }] },
+          { key: "coin", color: C.yellowDark, icon: "coin", title: "\u629B\u786C\u5E01", desc: "\u5FEB\u901F\u505A\u4E2A\u51B3\u5B9A",
+            data: [{ name: "\u6B63\u9762", subName: "" }, { name: "\u53CD\u9762", subName: "" }] },
+        ];
+        presets.forEach(function(p) {
+          var iconEl;
+          if (p.icon === "coin") {
+            iconEl = h("div", { style: {
+              width: 28, height: 28, borderRadius: "50%", flexShrink: 0,
+              background: "radial-gradient(circle at 35% 35%, #FFE66D 0%, #F5D540 50%, #D4A017 100%)",
+              border: "2px solid #C8960C", display: "flex", alignItems: "center", justifyContent: "center",
+              boxShadow: "inset 0 -2px 4px rgba(0,0,0,0.15), 1px 2px 4px rgba(0,0,0,0.1)",
+            } },
+              h("div", { style: {
+                width: 20, height: 20, borderRadius: "50%",
+                border: "1.5px solid rgba(200,150,12,0.4)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 11, fontWeight: 700, color: "#9A7209",
+              } }, "\u00A5")
+            );
+          } else {
+            iconEl = h("div", { style: { fontSize: 22, flexShrink: 0 } }, p.icon);
+          }
+          ch.push(h("div", { key: p.key, className: "px-preset px-btn",
+            onClick: function() { loadPreset(p.data); setView("draw"); },
+            style: Object.assign(cardS(), { cursor: "pointer", display: "flex", gap: 10, alignItems: "center" }) },
+            iconEl,
+            h("div", null,
+              h("div", { style: { fontSize: 10, fontWeight: 700, marginBottom: 6, letterSpacing: 1 } }, p.title),
+              h("div", { style: { fontSize: 7, color: C.mid, lineHeight: 1.6 } }, p.desc)
+            )
+          ));
+        });
+        return h("div", { style: { animation: "pxFadeIn 0.15s ease-out" } }, ch);
+      }
+
+      // ═══════════════════════════════════════════
+      //  VIEW: ABOUT
+      // ═══════════════════════════════════════════
+      function buildAboutView() {
+        return h("div", { style: {
+          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+          height: "100%", animation: "pxFadeIn 0.2s ease-out",
+        } },
+          // Decorative pixels top
+          h("div", { style: { display: "flex", gap: 4, marginBottom: 20 } },
+            [6, 8, 10, 12, 10, 8, 6].map(function(s, i) {
+              return h("div", { key: i, style: { width: s, height: s, background: C.yellow, opacity: 0.15 + i * 0.06, transform: "rotate(45deg)" } });
+            })
+          ),
+          // App icon
+          h("div", { style: {
+            width: 64, height: 64, background: C.primary,
+            boxShadow: "0 4px 12px rgba(255,107,107,0.25)", display: "flex", alignItems: "center", justifyContent: "center",
+            marginBottom: 20, fontSize: 32,
+          } }, "\uD83C\uDFB2"),
+          // App name
+          h("div", { style: { fontSize: 14, fontWeight: 700, letterSpacing: 3, marginBottom: 6 } }, "\u62BD\u4E2A\u5956\u5427"),
+          h("div", { style: { fontSize: 7, color: C.mid, marginBottom: 32, letterSpacing: 1 } }, "v1.0.0"),
+          // Info card
+          h("div", { style: Object.assign(cardS(), { textAlign: "center", padding: "20px 28px", minWidth: 240 }) },
+            h("div", { style: { marginBottom: 16 } },
+              h("div", { style: { fontSize: 7, color: C.light, marginBottom: 6, letterSpacing: 2 } }, "AUTHOR"),
+              h("div", { style: { fontSize: 11, fontWeight: 700, letterSpacing: 1 } }, "Ryuuichi")
+            ),
+            h("div", { style: { width: 40, height: 2, background: C.border, margin: "0 auto 16px" } }),
+            h("div", null,
+              h("div", { style: { fontSize: 7, color: C.mid, marginBottom: 6, letterSpacing: 2 } }, "CONTACT"),
+              h("div", { style: { fontSize: 8, color: C.dark, letterSpacing: 0, wordBreak: "break-all" } }, "roylee200012@163.com")
+            )
+          ),
+          // Decorative pixels bottom
+          h("div", { style: { display: "flex", gap: 4, marginTop: 20 } },
+            [6, 8, 10, 12, 10, 8, 6].map(function(s, i) {
+              return h("div", { key: i, style: { width: s, height: s, background: C.primary, opacity: 0.15 + i * 0.06, transform: "rotate(45deg)" } });
+            })
+          ),
+        );
+      }
+
+      // ═══════════════════════════════════════════
+      //  RENDER
+      // ═══════════════════════════════════════════
+      var content;
+      if (view === "draw") content = buildDrawView();
+      else if (view === "prizes") content = buildPrizesView();
+      else if (view === "presets") content = buildPresetsView();
+      else if (view === "about") content = buildAboutView();
+
+      var tabs = [
+        { key: "draw", icon: "\uD83C\uDFB0", label: "\u62BD\u5956" },
+        { key: "prizes", icon: "\uD83C\uDFC6", label: "\u5956\u54C1" },
+        { key: "presets", icon: "\uD83D\uDCE6", label: "\u9884\u8BBE" },
+        { key: "about", icon: "\u2139\uFE0F", label: "\u5173\u4E8E" },
+      ];
+
+      var tabBar = h("div", { style: { display: "flex", height: 58, background: "linear-gradient(180deg, " + C.tabBarBg + " 0%, " + C.blueDark + " 100%)", flexShrink: 0, boxShadow: "0 -3px 12px rgba(0,0,0,0.08)" } },
+        tabs.map(function(tab) {
+          var active = view === tab.key;
+          return h("div", { key: tab.key, className: active ? "" : "px-tab",
+            onClick: function() { setView(tab.key); },
+            style: { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+              cursor: "pointer", gap: 8, transition: "all 0.15s", position: "relative",
+              background: active ? "rgba(255,255,255,0.15)" : "transparent", color: active ? "#fff" : "rgba(255,255,255,0.5)" } },
+            active ? h("div", { style: { position: "absolute", top: 0, left: "25%", right: "25%", height: 3, background: C.yellow } }) : null,
+            h("span", { style: { fontSize: 16, lineHeight: 1, transform: active ? "scale(1.15)" : "scale(1)", transition: "transform 0.2s" } }, tab.icon),
+            h("span", { style: { fontSize: 9, fontWeight: 700, letterSpacing: 1 } }, tab.label)
+          );
+        })
+      );
+
+      var modal = null;
+      if (result) {
+        // Confetti particles
+        var confettiColors = [C.primary, C.blue, C.yellow, C.purple, C.green, "#F97316"];
+        var confetti = [];
+        for (var ci = 0; ci < 18; ci++) {
+          confetti.push(h("div", { key: "c" + ci, style: {
+            position: "absolute", width: 6 + Math.random() * 4, height: 6 + Math.random() * 4,
+            background: confettiColors[ci % confettiColors.length],
+            left: 10 + Math.random() * 80 + "%", top: -10 + "%",
+            animation: "confettiFall " + (1.2 + Math.random() * 1.5) + "s ease-in " + (Math.random() * 0.6) + "s forwards",
+          } }));
+        }
+        modal = h("div", { ref: resRef, style: { position: "fixed", inset: 0, background: "rgba(45,48,71,0.4)", zIndex: 999, display: "flex", alignItems: "center", justifyContent: "center" } },
+          h("div", { style: {
+            background: C.card, padding: "0", textAlign: "center",
+            maxWidth: 300, width: "82%", position: "relative", overflow: "hidden",
+            boxShadow: "0 12px 40px rgba(0,0,0,0.15)", animation: "pxBounce 0.5s ease-out",
+          } },
+            // Confetti container
+            h("div", { style: { position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden" } }, confetti),
+            // Top colored bar
+            h("div", { style: { height: 6, background: "linear-gradient(90deg, " + C.primary + ", " + C.yellow + ", " + C.blue + ")" } }),
+            // Content
+            h("div", { style: { padding: "28px 28px 24px" } },
+              // Sparkle row
+              h("div", { style: { display: "flex", justifyContent: "center", gap: 8, marginBottom: 10 } },
+                ["\u2728", "\u2B50", "\u2728"].map(function(e, i) {
+                  return h("span", { key: i, style: { fontSize: i === 1 ? 28 : 16, animation: "pxPulse 1s ease-in-out " + (i * 0.2) + "s infinite" } }, e);
+                })
+              ),
+              h("div", { style: { fontSize: 8, color: C.light, marginBottom: 8, letterSpacing: 3 } }, "\uD83C\uDF89 \u606D\u559C\u4E2D\u5956"),
+              h("div", { style: { fontSize: 26, fontWeight: 700, color: C.primary, lineHeight: 1.3, marginBottom: 4, animation: "slideUp 0.4s ease-out 0.2s both" } }, result.name),
+              result.subName ? h("div", { style: { fontSize: 13, color: C.dark, marginTop: 8, marginBottom: 16, opacity: 0.6, animation: "slideUp 0.4s ease-out 0.35s both" } }, result.subName) : h("div", { style: { height: 16 } }),
+              h("button", { className: "px-btn", onClick: function() { setResult(null); },
+                style: { padding: "12px 36px", fontSize: 9, fontWeight: 700, color: "#fff",
+                  background: "linear-gradient(135deg, " + C.blue + ", " + C.blueDark + ")", border: "none", cursor: "pointer",
+                  boxShadow: "0 3px 12px rgba(78,205,196,0.35)", letterSpacing: 3 }
+              }, "\u597D\u7684\uFF01")
+            )
+          )
+        );
+      }
+
+      return h("div", { style: { maxWidth: 420, margin: "0 auto", height: "100dvh", display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" } },
+        h("div", { style: { padding: "14px 16px 10px", flexShrink: 0, textAlign: "center", background: "linear-gradient(135deg, " + C.headerBg + " 0%, #FFCDB2 100%)", boxShadow: "0 2px 10px rgba(0,0,0,0.06)" } },
+          h("div", { style: { fontSize: 14, fontWeight: 700, letterSpacing: 3, color: C.dark } },
+            "\u62BD\u4E2A\u5956\u5427"
+          )
+        ),
+        h("div", { style: { flex: 1, overflowY: "auto", padding: "14px 16px 12px", background: C.bg } }, content),
+        tabBar,
+        modal
+      );
+    }
+
+    RD.createRoot(document.getElementById("root")).render(h(App));
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').then(function(reg) {
+        console.log('SW registered');
+      }).catch(function(err) {
+        console.log('SW failed:', err);
+      });
+    }
+  </script>
+</body>
+</html>
